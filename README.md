@@ -30,11 +30,11 @@
 ## 📸 Screenshots
 
 <p align="center">
-  <img src="docs/dashboard.png" width="49%" alt="Admin dashboard">
+  <img src="docs/login.png" width="49%" alt="Admin dashboard">
   <img src="docs/accounts.png" width="49%" alt="Accounts">
 </p>
 <p align="center">
-  <img src="docs/login.png" width="60%" alt="Admin login">
+  <img src="docs/dashboard.png" width="60%" alt="Admin login">
 </p>
 
 ## ✨ Features
