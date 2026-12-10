@@ -55,10 +55,10 @@
 | Layer | Tech |
 |---|---|
 | **Desktop app** | Java 25, JavaFX 21 (FXML) |
-| **Web server** | Javalin 6, Jackson |
+| **Web server** | [Javalin 6](https://javalin.io/), Jackson |
 | **Database** | SQLite (`sqlite-jdbc`) |
 | **Admin panel** | Bootstrap 5, Bootstrap Icons, Chart.js |
-| **Page editor** | GrapesJS with the webpage preset |
+| **Page editor** | [GrapesJS](https://grapesjs.com/) with the webpage preset |
 | **Build** | Maven (wrapper included) |
 
 ## 🚀 Getting Started
