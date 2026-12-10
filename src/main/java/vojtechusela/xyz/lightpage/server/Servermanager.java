@@ -2,8 +2,9 @@ package vojtechusela.xyz.lightpage.server;
 
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
+import vojtechusela.xyz.lightpage.Main;
 import vojtechusela.xyz.lightpage.db.Database;
-import vojtechusela.xyz.lightpage.Launcher;
+import vojtechusela.xyz.lightpage.Main;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -118,7 +119,7 @@ public class Servermanager {
             status.put("ramPercent", ramLimitMb > 0 ? (int) Math.min((usedMb * 100) / ramLimitMb, 100) : 0);
             status.put("ramLimitExceeded", ramExceeded);
             status.put("uptime", uptimeStr);
-            status.put("version", Launcher.VERSION);
+            status.put("version", Main.VERSION);
             status.put("pageCount", pageCount);
             status.put("userCount", userCount);
             status.put("javaVersion", System.getProperty("java.version"));

@@ -7,7 +7,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.TextField;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
-import vojtechusela.xyz.lightpage.Launcher;
+import vojtechusela.xyz.lightpage.Main;
 import vojtechusela.xyz.lightpage.db.Database;
 import vojtechusela.xyz.lightpage.server.Servermanager;
 
@@ -36,7 +36,7 @@ public class fxmlController {
 
     @FXML
     public void initialize() {
-        versionText.setText("Running Lightpage version: " + Launcher.VERSION);
+        versionText.setText("Running Lightpage version: " + Main.VERSION);
         ramLimitInput.setText(String.valueOf(Servermanager.getRamLimitMb()));
 
         // Update all stats every 1 second
