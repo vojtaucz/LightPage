@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Visual Editor - Light Page</title>
+    <!-- 1. Core GrapesJS -->
+    <link rel="stylesheet" href="https://unpkg.com/grapesjs/dist/css/grapes.min.css">
+    <script src="https://unpkg.com/grapesjs"></script>
+
+    <!-- 2. Basic Blocks Plugin -->
+    <script src="https://unpkg.com/grapesjs-blocks-basic"></script>
+
+    <!-- 3. Webpage Preset Plugin -->
+    <link rel="stylesheet" href="https://unpkg.com/grapesjs-preset-webpage/dist/grapesjs-preset-webpage.min.css">
+    <script src="https://unpkg.com/grapesjs-preset-webpage"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: sans-serif; }
+        #toolbar {
+            padding: 8px 16px;
+            background: #212529;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #343a40;
+        }
+        button {
+            padding: 8px 16px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+<div id="toolbar">
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <a href="/adminpanel/pages" style="color: #adb5bd; text-decoration: none; font-size: 13px;">&larr; Back to Pages</a>
+        <span id="pageLabel" style="font-weight: bold; font-size: 14px;">Editor: Loading...</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <a id="previewLink" href="#" target="_blank" style="padding: 7px 14px; background: #495057; color: white; border-radius: 4px; text-decoration: none; font-size: 13px;">View Live Page</a>
+        <button onclick="savePage()">Save Webpage</button>
+    </div>
+</div>
+<div id="gjs"></div>
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const pageName = urlParams.get('page') || 'index';
+    document.getElementById('pageLabel').innerText = `Editing: ${pageName}.html`;
+    document.getElementById('previewLink').href = `/pages/${pageName}.html`;
+
+    const editor = grapesjs.init({
+        container: '#gjs',
+        height: 'calc(100vh - 50px)',
+        plugins: ['gjs-blocks-basic', 'grapesjs-preset-webpage'],
+        storageManager: false
+    });
+
+    // Load existing page content into editor with cache-busting timestamp
+    fetch(`/pages/${pageName}.html?t=` + Date.now())
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.text();
+        })
+        .then(fullHtml => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(fullHtml, 'text/html');
+
+            // Load body HTML
+            editor.setComponents(doc.body.innerHTML || fullHtml);
+
+            // Load styles so CSS isn't lost on round-trip
+            const styleContent = Array.from(doc.querySelectorAll('style'))
+                .map(s => s.innerHTML)
+                .join('\n');
+            if (styleContent) {
+                editor.setStyle(styleContent);
+            }
+        })
+        .catch(() => {
+            editor.setComponents('<h1>New Page</h1><p>Start editing content here.</p>');
+        });
+
+    async function savePage() {
+        const html = editor.getHtml();
+        const css = editor.getCss();
+        const fullHtml = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<title>${pageName}</title>\n<style>${css}</style>\n</head>\n<body>\n${html}\n</body>\n</html>`;
+
+        const formData = new URLSearchParams();
+        formData.append('pageName', pageName);
+        formData.append('htmlContent', fullHtml);
+
+        try {
+            const response = await fetch('/api/savepage', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+
+            if (response.ok) {
+                alert('Page saved successfully!');
+            } else {
+                alert('Failed to save page.');
+            }
+        } catch (e) {
+            alert('Connection error while saving.');
+        }
+    }
+</script>
+</body>
+</html>

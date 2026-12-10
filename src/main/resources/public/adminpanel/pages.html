@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Light Page</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm sticky-top">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold" href="/adminpanel/">Light Page | Admin Panel</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/adminpanel/">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link active fw-semibold" href="/adminpanel/pages">Pages</a></li>
+                <li class="nav-item"><a class="nav-link" href="/adminpanel/accounts.html">Accounts</a></li>
+                <li class="nav-item"><a class="nav-link" href="/adminpanel/logs.html">Logs</a></li>
+            </ul>
+            <form action="/api/logout" method="POST" class="d-flex align-items-center gap-3">
+                <span class="text-muted small">Logged as <strong id="loggedUser">…</strong></span>
+                <button class="btn btn-outline-danger btn-sm" type="submit">Log out</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Managed Pages</h2>
+        <button class="btn btn-primary" onclick="promptCreatePage()">+ Create Page</button>
+    </div>
+
+    <!-- 1. DEFAULT SYSTEM PAGES -->
+    <h4 class="text-muted mb-3">System Pages</h4>
+    <div class="row g-3 mb-5" id="defaultPagesContainer">
+        <!-- Index Page Card -->
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="card-title text-truncate">index.html</h5>
+                        <p class="card-text text-muted small">Path: /pages/index.html</p>
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <a href="/pages/index.html" target="_blank" class="btn btn-outline-secondary flex-fill">Visit</a>
+                        <a href="/adminpanel/editor.html?page=index" class="btn btn-primary flex-fill">Edit</a>
+                        <button onclick="resetPage('index')" class="btn btn-outline-warning flex-fill">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 404 Page Card -->
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="card-title text-truncate">404.html</h5>
+                        <p class="card-text text-muted small">Path: /pages/404.html</p>
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <a href="/pages/404.html" target="_blank" class="btn btn-outline-secondary flex-fill">Visit</a>
+                        <a href="/adminpanel/editor.html?page=404" class="btn btn-primary flex-fill">Edit</a>
+                        <button onclick="resetPage('404')" class="btn btn-outline-warning flex-fill">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. CUSTOM USER PAGES -->
+    <h4 class="text-muted mb-3">Custom Pages</h4>
+    <div class="row g-3" id="pagesContainer">
+        <div class="col-12 text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 text-muted">Loading custom pages...</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Fetch and display custom user pages
+    async function loadPages() {
+        const container = document.getElementById('pagesContainer');
+        try {
+            const response = await fetch('/api/listpages');
+            const pages = await response.json();
+
+            // Filter out system pages so they are not duplicated
+            const customPages = pages.filter(p => {
+                const clean = p.replace('.html', '');
+                return clean !== 'index' && clean !== '404';
+            });
+
+            container.innerHTML = '';
+
+            if (customPages.length === 0) {
+                container.innerHTML = '<div class="col-12 text-muted">No custom pages found. Click "+ Create Page" to add one.</div>';
+                return;
+            }
+
+            customPages.forEach(page => {
+                const pageName = page.replace('.html', '');
+                const col = document.createElement('div');
+                col.className = 'col-md-4 col-sm-6';
+                col.innerHTML = `
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <h5 class="card-title text-truncate">${pageName}.html</h5>
+                                <p class="card-text text-muted small">Path: /pages/${pageName}.html</p>
+                            </div>
+                            <div class="d-flex gap-2 mt-3">
+                                <a href="/pages/${pageName}.html" target="_blank" class="btn btn-outline-secondary flex-fill">Visit</a>
+                                <a href="/adminpanel/editor.html?page=${pageName}" class="btn btn-primary flex-fill">Edit</a>
+                                <button onclick="deletePage('${pageName}')" class="btn btn-outline-danger flex-fill">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        } catch (err) {
+            container.innerHTML = '<div class="col-12 text-danger">Failed to load pages.</div>';
+        }
+    }
+
+    // Reset a system page to factory default
+    async function resetPage(pageName) {
+        if (!confirm(`Are you sure you want to reset ${pageName}.html to default?`)) return;
+
+        const formData = new URLSearchParams();
+        formData.append('pageName', pageName);
+
+        const response = await fetch('/api/resetpage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
+
+        if (response.ok) {
+            alert(`${pageName}.html has been reset.`);
+        } else {
+            alert('Failed to reset page.');
+        }
+    }
+
+    // Delete a custom user page
+    async function deletePage(pageName) {
+        if (!confirm(`Are you sure you want to delete ${pageName}.html?`)) return;
+
+        const formData = new URLSearchParams();
+        formData.append('pageName', pageName);
+
+        const response = await fetch('/api/deletepage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
+
+        if (response.ok) {
+            loadPages();
+        } else {
+            alert('Failed to delete page.');
+        }
+    }
+
+    // Prompt user to create a new page
+    async function promptCreatePage() {
+        const pageName = prompt("Enter new page name (without .html):");
+        if (!pageName) return;
+
+        const formData = new URLSearchParams();
+        formData.append('pageName', pageName.trim());
+
+        const response = await fetch('/api/createpage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
+
+        if (response.ok) {
+            loadPages();
+        } else {
+            alert('Failed to create page. It may already exist.');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadPages);
+</script>
+<script>
+    fetch('/api/whoami').then(r => r.ok ? r.json() : null)
+        .then(d => { if (d) document.getElementById('loggedUser').textContent = d.username; })
+        .catch(() => {});
+</script>
+</body>
+</html>

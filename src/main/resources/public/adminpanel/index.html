@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Light Page</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-light">
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm sticky-top">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold" href="/adminpanel/">Light Page | Admin Panel</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link active fw-semibold" href="/adminpanel/">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/adminpanel/pages">Pages</a></li>
+                <li class="nav-item"><a class="nav-link" href="/adminpanel/accounts.html">Accounts</a></li>
+                <li class="nav-item"><a class="nav-link" href="/adminpanel/logs.html">Logs</a></li>
+            </ul>
+            <form action="/api/logout" method="POST" class="d-flex align-items-center gap-3">
+                <span class="text-muted small">Logged as <strong id="loggedUser">…</strong></span>
+                <button class="btn btn-outline-danger btn-sm" type="submit">Log out</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container-fluid px-4 py-4">
+
+    <!-- Header & Quick Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="h3 fw-bold mb-0">Dashboard Overview</h2>
+            <p class="text-muted small mb-0">Welcome back! Live stats, memory limits, and audit logs.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/" target="_blank" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+                <i class="bi bi-box-arrow-up-right"></i> Visit Site
+            </a>
+            <a href="/adminpanel/pages" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
+                <i class="bi bi-plus-lg"></i> Manage Pages
+            </a>
+        </div>
+    </div>
+
+    <!-- Alert for RAM Limit Warning -->
+    <div id="ramLimitAlert" class="alert alert-danger d-none py-2 mb-4 d-flex align-items-center justify-content-between" role="alert">
+        <div>
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>RAM Limit Exceeded!</strong> Memory consumption has exceeded your configured limit. System garbage collection has been requested.
+        </div>
+        <a href="#ramControlSection" class="btn btn-sm btn-outline-danger">Adjust Limit</a>
+    </div>
+
+    <!-- KPI STAT CARDS -->
+    <div class="row g-3 mb-4">
+        <!-- Active Pages -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small fw-medium">Active Pages</span>
+                        <h3 class="fw-bold my-1" id="statPages">—</h3>
+                        <span class="text-muted small">Custom pages</span>
+                    </div>
+                    <div class="bg-info-subtle text-info p-3 rounded-3">
+                        <i class="bi bi-file-earmark-text fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Accounts -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small fw-medium">Admin Accounts</span>
+                        <h3 class="fw-bold my-1" id="statUsers">—</h3>
+                        <a href="/adminpanel/accounts.html" class="text-muted small">Manage accounts</a>
+                    </div>
+                    <div class="bg-success-subtle text-success p-3 rounded-3">
+                        <i class="bi bi-people fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RAM Usage vs Limit -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small fw-medium">RAM Usage / Limit</span>
+                        <h3 class="fw-bold my-1" id="statRam">—</h3>
+                        <span class="text-muted small" id="statRamDetail">Loading…</span>
+                    </div>
+                    <div class="bg-warning-subtle text-warning p-3 rounded-3">
+                        <i class="bi bi-memory fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Server Status -->
+        <div class="col-xl-3 col-sm-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small fw-medium">Server Status</span>
+                        <h3 class="fw-bold my-1 text-success fs-5" id="statStatus">
+                            <i class="bi bi-check-circle-fill me-1"></i> Running
+                        </h3>
+                        <span class="text-muted small" id="statUptime">Uptime: …</span>
+                    </div>
+                    <div class="bg-primary-subtle text-primary p-3 rounded-3">
+                        <i class="bi bi-cpu fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CHART & RAM LIMIT CONTROLS -->
+    <div class="row g-3 mb-4">
+        <!-- Visitor Analytics Chart -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="card-title mb-0 fw-semibold">Visitor Traffic</h5>
+                        <span class="badge bg-secondary-subtle text-secondary small">Traffic preview</span>
+                    </div>
+                    <div style="height: 280px; position: relative;">
+                        <canvas id="visitorsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RAM Limit Controller & System Health -->
+        <div class="col-lg-5" id="ramControlSection">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0 fw-semibold">
+                                <i class="bi bi-sliders text-primary me-2"></i>RAM Limit Configuration
+                            </h5>
+                            <span class="badge bg-info-subtle text-info" id="currentLimitBadge">512 MB</span>
+                        </div>
+
+                        <!-- Progress Bar against RAM Limit -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>Used vs Limit:</span>
+                                <span id="ramPct" class="fw-semibold">0%</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-primary" id="ramBar" role="progressbar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Preset Quick Buttons -->
+                        <div class="mb-3">
+                            <label class="small text-muted fw-medium d-block mb-1">Quick Select Limit:</label>
+                            <div class="btn-group btn-group-sm w-100" role="group">
+                                <button type="button" class="btn btn-outline-secondary" onclick="setPresetLimit(256)">256 MB</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setPresetLimit(512)">512 MB</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setPresetLimit(1024)">1 GB</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setPresetLimit(2048)">2 GB</button>
+                            </div>
+                        </div>
+
+                        <!-- Custom Limit Input -->
+                        <form id="ramLimitForm" onsubmit="submitRamLimit(event)" class="mb-3">
+                            <label for="customLimitInput" class="small text-muted fw-medium mb-1">Set Custom Limit (MB):</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" id="customLimitInput" class="form-control" min="64" max="65536" step="64" value="512" required>
+                                <span class="input-group-text">MB</span>
+                                <button type="submit" id="saveLimitBtn" class="btn btn-primary fw-semibold">
+                                    <i class="bi bi-check-lg"></i> Apply Limit
+                                </button>
+                            </div>
+                        </form>
+
+                        <div id="ramSuccessAlert" class="alert alert-success d-none py-1 small mb-3"></div>
+
+                        <hr class="my-2">
+
+                        <div class="small text-muted">
+                            <div class="d-flex justify-content-between py-1">
+                                <span>Light Page Version:</span>
+                                <span class="fw-semibold text-dark" id="sysVersion">—</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1">
+                                <span>Java Runtime:</span>
+                                <span class="fw-semibold text-dark" id="sysJava">—</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1">
+                                <span>Uptime:</span>
+                                <span class="fw-semibold text-dark" id="sysUptime">—</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENT AUDIT LOGS & QUICK ACTIONS -->
+    <div class="row g-3">
+        <!-- Recent Live Logs -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="card-title mb-0 fw-semibold">
+                            <i class="bi bi-journal-text text-secondary me-2"></i>Recent System Activity
+                        </h5>
+                        <a href="/adminpanel/logs.html" class="btn btn-light btn-sm text-primary fw-medium">
+                            View All Logs <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 font-monospace small">
+                            <thead class="table-light">
+                            <tr>
+                                <th style="width: 170px;">Time</th>
+                                <th style="width: 80px;">Level</th>
+                                <th>Event Message</th>
+                            </tr>
+                            </thead>
+                            <tbody id="recentLogsTableBody">
+                            <tr>
+                                <td colspan="3" class="text-center py-3 text-muted">Loading recent activity...</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="card-title mb-3 fw-semibold">Quick Actions</h5>
+                        <div class="d-grid gap-2">
+                            <a href="/adminpanel/pages" class="btn btn-outline-primary btn-sm text-start py-2">
+                                <i class="bi bi-file-earmark-text me-2"></i> Manage Pages
+                            </a>
+                            <a href="/adminpanel/accounts.html" class="btn btn-outline-secondary btn-sm text-start py-2">
+                                <i class="bi bi-people me-2"></i> Manage Accounts & Passwords
+                            </a>
+                            <a href="/adminpanel/logs.html" class="btn btn-outline-info btn-sm text-start py-2">
+                                <i class="bi bi-journal-check me-2"></i> View Audit Logs
+                            </a>
+                            <a href="/" target="_blank" class="btn btn-outline-success btn-sm text-start py-2">
+                                <i class="bi bi-box-arrow-up-right me-2"></i> Open Live Website
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- Load logged-in user ---
+    fetch('/api/whoami')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            if (data) {
+                const badge = data.isSuperAdmin ? ' (SuperAdmin)' : '';
+                document.getElementById('loggedUser').textContent = data.username + badge;
+            }
+        })
+        .catch(() => {});
+
+    // --- Live status polling ---
+    function updateStatus() {
+        fetch('/api/status')
+            .then(r => r.json())
+            .then(d => {
+                document.getElementById('statPages').textContent = d.pageCount ?? '—';
+                document.getElementById('statUsers').textContent = d.userCount ?? '—';
+
+                const used = d.ramUsedMb ?? 0;
+                const limit = d.ramLimitMb ?? 512;
+                document.getElementById('statRam').textContent = used + ' MB';
+                document.getElementById('statRamDetail').textContent = used + ' MB / ' + limit + ' MB limit';
+                document.getElementById('currentLimitBadge').textContent = limit + ' MB';
+
+                document.getElementById('statUptime').textContent = 'Uptime: ' + (d.uptime ?? '—');
+
+                const pct = d.ramPercent ?? 0;
+                document.getElementById('ramPct').textContent = pct + '% (' + used + ' / ' + limit + ' MB)';
+                const bar = document.getElementById('ramBar');
+                bar.style.width = pct + '%';
+
+                const alertBox = document.getElementById('ramLimitAlert');
+                if (d.ramLimitExceeded) {
+                    bar.className = 'progress-bar bg-danger';
+                    alertBox.classList.remove('d-none');
+                } else if (pct > 80) {
+                    bar.className = 'progress-bar bg-warning';
+                    alertBox.classList.add('d-none');
+                } else {
+                    bar.className = 'progress-bar bg-primary';
+                    alertBox.classList.add('d-none');
+                }
+
+                document.getElementById('sysVersion').textContent = 'v' + (d.version ?? '—');
+                document.getElementById('sysJava').textContent = 'Java ' + (d.javaVersion ?? '—');
+                document.getElementById('sysUptime').textContent = d.uptime ?? '—';
+            })
+            .catch(() => {
+                document.getElementById('statStatus').innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> Error';
+                document.getElementById('statStatus').className = 'fw-bold my-1 text-danger fs-5';
+            });
+    }
+
+    updateStatus();
+    setInterval(updateStatus, 2000);
+
+    // --- RAM Limit Updating ---
+    function setPresetLimit(mb) {
+        document.getElementById('customLimitInput').value = mb;
+        applyRamLimit(mb);
+    }
+
+    function submitRamLimit(e) {
+        e.preventDefault();
+        const mb = parseInt(document.getElementById('customLimitInput').value);
+        if (mb && mb >= 64) {
+            applyRamLimit(mb);
+        }
+    }
+
+    async function applyRamLimit(limitMb) {
+        const btn = document.getElementById('saveLimitBtn');
+        btn.disabled = true;
+
+        const formData = new URLSearchParams();
+        formData.append('limitMb', limitMb);
+
+        try {
+            const res = await fetch('/api/ram/limit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+
+            if (res.ok) {
+                const alertEl = document.getElementById('ramSuccessAlert');
+                alertEl.textContent = 'RAM limit updated to ' + limitMb + ' MB!';
+                alertEl.classList.remove('d-none');
+                setTimeout(() => alertEl.classList.add('d-none'), 3500);
+                updateStatus();
+                loadRecentLogs();
+            } else {
+                alert('Failed to set RAM limit.');
+            }
+        } catch (e) {
+            alert('Connection error.');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // --- Load Recent Logs ---
+    async function loadRecentLogs() {
+        try {
+            const res = await fetch('/api/logs');
+            if (!res.ok) return;
+            const logs = await res.json();
+            const topLogs = logs.slice(0, 5);
+            const tbody = document.getElementById('recentLogsTableBody');
+
+            if (topLogs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-3 text-muted">No logs recorded yet.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = topLogs.map(l => {
+                let badge = 'bg-primary-subtle text-primary';
+                if ((l.level || '').toUpperCase() === 'WARN') badge = 'bg-warning-subtle text-warning';
+                if ((l.level || '').toUpperCase() === 'ERROR') badge = 'bg-danger-subtle text-danger';
+                return `
+                    <tr>
+                        <td class="text-muted">${l.timestamp}</td>
+                        <td><span class="badge ${badge}">${l.level}</span></td>
+                        <td>${escapeHtml(l.message)}</td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (e) {}
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const d = document.createElement('div');
+        d.textContent = text;
+        return d.innerHTML;
+    }
+
+    loadRecentLogs();
+    setInterval(loadRecentLogs, 4000);
+
+    // --- Chart.js ---
+    const ctx = document.getElementById('visitorsChart').getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+    gradient.addColorStop(0, 'rgba(13, 110, 253, 0.25)');
+    gradient.addColorStop(1, 'rgba(13, 110, 253, 0.0)');
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [
+                {
+                    label: 'Page Views',
+                    data: [1200, 1900, 1700, 2400, 2100, 3100, 2800],
+                    borderColor: '#0d6efd',
+                    borderWidth: 2,
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: 0.35,
+                    pointBackgroundColor: '#0d6efd',
+                    pointRadius: 4
+                },
+                {
+                    label: 'Unique Visitors',
+                    data: [400, 650, 590, 810, 720, 1050, 950],
+                    borderColor: '#198754',
+                    borderWidth: 2,
+                    borderDash: [4, 4],
+                    fill: false,
+                    tension: 0.35,
+                    pointBackgroundColor: '#198754',
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 12 } } }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f1f1f1' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+</script>
+</body>
+</html>
